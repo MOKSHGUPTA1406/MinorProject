@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="dashboard-page">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Welcome back, <em>{{ current_user.username }}</em></h1>
+            <p class="page-subtitle">Your AI interior design studio</p>
+        </div>
+        <a href="{{ url_for('design.new_design') }}" class="btn btn-primary">+ New Design</a>
+    </div>
+
+    <!-- Quick Stats -->
+    <div class="stats-row">
+        <div class="stat-card">
+            <div class="stat-icon">🎨</div>
+            <div class="stat-info">
+                <span class="stat-number">{{ projects|length }}</span>
+                <span class="stat-label">Total Designs</span>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon">✅</div>
+            <div class="stat-info">
+                <span class="stat-number">{{ projects|selectattr('status','equalto','completed')|list|length }}</span>
+                <span class="stat-label">Completed</span>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon">📄</div>
+            <div class="stat-info">
+                <span class="stat-number">{{ projects|selectattr('report_path')|list|length }}</span>
+                <span class="stat-label">Reports Generated</span>
+            </div>
+        </div>
+        <div class="stat-card clickable" onclick="window.location='{{ url_for('chat.chat_page') }}'">
+            <div class="stat-icon">🤖</div>
+            <div class="stat-info">
+                <span class="stat-number">AI</span>
+                <span class="stat-label">Chat Assistant</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Style Quick Launch -->
+    <section class="section">
+        <h2 class="section-heading">Start a New Design</h2>
+        <div class="style-launch-grid">
+            {% set styles = [
+                ('Modern', '🏙️', 'Clean lines, neutral tones, contemporary'),
+                ('Traditional Indian', '🪔', 'Heritage warmth, carved wood, brass'),
+                ('Minimalist', '🪴', 'Less is more, zen, natural materials'),
+                ('Luxury', '👑', 'Premium materials, dramatic, opulent'),
+            ] %}
+            {% for style_name, icon, desc in styles %}
+            <a href="{{ url_for('design.new_design') }}?style={{ style_name|urlencode }}" class="style-launch-card style-{{ style_name|lower|replace(' ', '-') }}">
+                <span class="style-launch-icon">{{ icon }}</span>
+                <h3>{{ style_name }}</h3>
+                <p>{{ desc }}</p>
+                <span class="style-launch-arrow">→</span>
+            </a>
+            {% endfor %}
+        </div>
+    </section>
+
+    <!-- Recent Designs -->
+    {% if projects %}
+    <section class="section">
+        <div class="section-row">
+            <h2 class="section-heading">Recent Designs</h2>
+            <a href="{{ url_for('main.history') }}" class="section-link">View all →</a>
+        </div>
+        <div class="projects-grid">
+            {% for project in projects %}
+            <div class="project-card">
+                <div class="project-image">
+                    <img src="{{ url_for('static', filename='uploads/' + project.original_image) }}" alt="{{ project.title }}" loading="lazy">
+                    <div class="project-overlay">
+                        {% if project.versions %}
+                        <a href="{{ url_for('design.result', project_id=project.id, version_id=project.versions[-1].id) }}" class="btn btn-sm btn-white">View Design</a>
+                        {% else %}
+                        <a href="{{ url_for('design.process', project_id=project.id) }}" class="btn btn-sm btn-white">Continue</a>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="project-info">
+                    <div class="project-meta">
+                        <span class="project-style">{{ project.style }}</span>
+                        <span class="project-status status-{{ project.status }}">{{ project.status }}</span>
+                    </div>
+                    <h3 class="project-title">{{ project.title }}</h3>
+                    <p class="project-date">{{ project.created_at.strftime('%d %b %Y') }}</p>
+                    {% if project.versions %}
+                    <p class="project-versions">{{ project.versions|length }} version(s)</p>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-icon">🏠</div>
+        <h3>No designs yet</h3>
+        <p>Upload your first room photo to get started with AI interior design.</p>
+        <a href="{{ url_for('design.new_design') }}" class="btn btn-primary">Create Your First Design</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

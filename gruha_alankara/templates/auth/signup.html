@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Create Account{% endblock %}
+{% block content %}
+<div class="auth-page">
+    <div class="auth-visual">
+        <div class="auth-brand">
+            <span class="brand-icon-lg">🏡</span>
+            <h2>Gruha Alankara</h2>
+            <p>Start your free AI design journey</p>
+        </div>
+        <div class="auth-features">
+            <div class="auth-feature">✓ AI Room Transformation</div>
+            <div class="auth-feature">✓ 4 Design Styles</div>
+            <div class="auth-feature">✓ PDF Report with Budget</div>
+            <div class="auth-feature">✓ Unlimited Design Iterations</div>
+            <div class="auth-feature">✓ Design History Saved</div>
+        </div>
+    </div>
+    <div class="auth-form-panel">
+        <div class="auth-form-inner">
+            <h1 class="auth-title">Create your account</h1>
+            <p class="auth-subtitle">Join thousands redesigning their homes with AI</p>
+            <form method="POST" action="{{ url_for('auth.signup') }}" class="auth-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="form-group">
+                    <label for="username">Username</label>
+                    <input type="text" id="username" name="username" placeholder="e.g. arjun_design" required minlength="3">
+                </div>
+                <div class="form-group">
+                    <label for="email">Email address</label>
+                    <input type="email" id="email" name="email" placeholder="you@example.com" required>
+                </div>
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password" placeholder="At least 6 characters" required minlength="6">
+                </div>
+                <div class="form-group">
+                    <label for="confirm_password">Confirm Password</label>
+                    <input type="password" id="confirm_password" name="confirm_password" placeholder="Repeat password" required>
+                </div>
+                <button type="submit" class="btn btn-primary btn-full">Create Free Account</button>
+            </form>
+            <p class="auth-switch">Already have an account? <a href="{{ url_for('auth.login') }}">Sign in</a></p>
+        </div>
+    </div>
+</div>
+{% endblock %}

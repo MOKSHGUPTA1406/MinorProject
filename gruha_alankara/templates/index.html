@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Welcome{% endblock %}
+{% block content %}
+<div class="landing-page">
+    <div class="landing-hero">
+        <div class="hero-content">
+            <div class="hero-badge">AI-Powered Interior Design</div>
+            <h1 class="hero-title">
+                Transform Your<br>
+                <em>Living Space</em><br>
+                Instantly
+            </h1>
+            <p class="hero-subtitle">Upload a room photo. Choose your style. Watch AI reimagine your home in seconds — with a complete design report, furniture recommendations, and budget plan.</p>
+            <div class="hero-actions">
+                <a href="{{ url_for('auth.signup') }}" class="btn btn-primary btn-lg">Start Designing Free</a>
+                <a href="{{ url_for('auth.login') }}" class="btn btn-ghost btn-lg">Sign In</a>
+            </div>
+            <div class="hero-stats">
+                <div class="stat"><span class="stat-num">4</span><span class="stat-label">Design Styles</span></div>
+                <div class="stat"><span class="stat-num">AI</span><span class="stat-label">Image Generation</span></div>
+                <div class="stat"><span class="stat-num">PDF</span><span class="stat-label">Report Export</span></div>
+            </div>
+        </div>
+        <div class="hero-visual">
+            <div class="style-cards">
+                <div class="style-preview" style="--delay:0s">
+                    <div class="preview-color modern-preview"></div>
+                    <span>Modern</span>
+                </div>
+                <div class="style-preview" style="--delay:0.15s">
+                    <div class="preview-color traditional-preview"></div>
+                    <span>Traditional Indian</span>
+                </div>
+                <div class="style-preview" style="--delay:0.3s">
+                    <div class="preview-color minimalist-preview"></div>
+                    <span>Minimalist</span>
+                </div>
+                <div class="style-preview" style="--delay:0.45s">
+                    <div class="preview-color luxury-preview"></div>
+                    <span>Luxury</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="how-it-works">
+        <h2 class="section-title">How It Works</h2>
+        <div class="steps-grid">
+            <div class="step">
+                <div class="step-icon">📸</div>
+                <div class="step-num">01</div>
+                <h3>Upload Your Room</h3>
+                <p>Take a photo of any room — living room, bedroom, kitchen, or bathroom.</p>
+            </div>
+            <div class="step">
+                <div class="step-icon">🎨</div>
+                <div class="step-num">02</div>
+                <h3>Choose a Style</h3>
+                <p>Select from Modern, Traditional Indian, Minimalist, or Luxury design.</p>
+            </div>
+            <div class="step">
+                <div class="step-icon">🤖</div>
+                <div class="step-num">03</div>
+                <h3>AI Redesigns</h3>
+                <p>Our AI analyzes and transforms your room with stunning results.</p>
+            </div>
+            <div class="step">
+                <div class="step-icon">📊</div>
+                <div class="step-num">04</div>
+                <h3>Get Your Report</h3>
+                <p>Download a full PDF with furniture recs, budget plan, and design summary.</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

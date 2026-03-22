@@ -1,0 +1,236 @@
+{% extends "base.html" %}
+{% block title %}Design Result{% endblock %}
+{% block content %}
+<div class="result-page">
+    <!-- Header -->
+    <div class="result-header">
+        <div>
+            <h1 class="page-title">{{ project.title }}</h1>
+            <p class="page-subtitle">
+                <span class="badge">{{ version.style }}</span>
+                {% if project.room_type %}<span class="badge">{{ project.room_type }}</span>{% endif %}
+                <span class="badge badge-version">Version {{ version.version_number }}</span>
+            </p>
+        </div>
+        <div class="result-header-actions">
+            {% if version.report_path %}
+            <a href="{{ url_for('design.download_report', project_id=project.id, version_id=version.id) }}" class="btn btn-primary">📄 Download PDF Report</a>
+            {% endif %}
+            <a href="{{ url_for('design.process', project_id=project.id) }}" class="btn btn-outline">🔄 Refine Design</a>
+        </div>
+    </div>
+
+    <!-- Before / After -->
+    <section class="result-section">
+        <h2 class="result-section-title">Room Transformation</h2>
+        <div class="before-after-grid">
+            <div class="before-after-card">
+                <div class="ba-label ba-label-before">Before</div>
+                <img src="{{ url_for('static', filename='uploads/' + project.original_image) }}" alt="Original Room">
+            </div>
+            <div class="before-after-card">
+                <div class="ba-label ba-label-after">After · {{ version.style }}</div>
+                {% if version.generated_image %}
+                <img src="{{ url_for('static', filename='outputs/' + version.generated_image) }}" alt="Generated Design">
+                {% else %}
+                <div class="no-image-placeholder">Image generation in progress...</div>
+                {% endif %}
+            </div>
+        </div>
+    </section>
+
+    {% set analysis = version.get_analysis() %}
+    {% set furniture_recs = version.get_furniture_recs() %}
+    {% set budget = version.get_budget() %}
+
+    <!-- Room Analysis -->
+    <section class="result-section">
+        <h2 class="result-section-title">Room Analysis</h2>
+        <div class="analysis-grid">
+            <div class="analysis-card">
+                <span class="analysis-icon">🏠</span>
+                <span class="analysis-label">Room Type</span>
+                <span class="analysis-value">{{ analysis.get('room_type', 'N/A') }}</span>
+            </div>
+            <div class="analysis-card">
+                <span class="analysis-icon">💡</span>
+                <span class="analysis-label">Lighting</span>
+                <span class="analysis-value">{{ analysis.get('lighting', 'N/A') }}</span>
+            </div>
+            <div class="analysis-card">
+                <span class="analysis-icon">🎨</span>
+                <span class="analysis-label">Color Scheme</span>
+                <span class="analysis-value">{{ analysis.get('color_scheme', 'N/A') }}</span>
+            </div>
+            <div class="analysis-card">
+                <span class="analysis-icon">📐</span>
+                <span class="analysis-label">Dimensions</span>
+                <span class="analysis-value">{{ analysis.get('image_dimensions', 'N/A') }}</span>
+            </div>
+        </div>
+        {% if analysis.get('dominant_colors') %}
+        <div class="color-palette-row">
+            <span class="palette-label">Detected Color Palette:</span>
+            {% for color in analysis.get('dominant_colors', []) %}
+            <span class="color-swatch" style="background:{{ color }}" title="{{ color }}"></span>
+            {% endfor %}
+        </div>
+        {% endif %}
+        {% if version.feedback %}
+        <div class="feedback-applied">
+            <span class="feedback-icon">💬</span>
+            <span>Feedback applied: <em>"{{ version.feedback }}"</em></span>
+        </div>
+        {% endif %}
+    </section>
+
+    <!-- Furniture Recommendations -->
+    {% if furniture_recs %}
+    <section class="result-section">
+        <h2 class="result-section-title">Furniture Recommendations</h2>
+        <div class="furniture-grid">
+            {% for rec in furniture_recs %}
+            <div class="furniture-card priority-{{ rec.priority|lower }}">
+                <div class="furniture-header">
+                    <h4 class="furniture-name">{{ rec.name }}</h4>
+                    <span class="priority-badge priority-{{ rec.priority|lower }}">{{ rec.priority }}</span>
+                </div>
+                <p class="furniture-desc">{{ rec.description }}</p>
+                <div class="furniture-cost">
+                    <span class="cost-label">Est. Cost</span>
+                    <span class="cost-range">₹{{ "{:,}".format(rec.cost_min) }} – ₹{{ "{:,}".format(rec.cost_max) }}</span>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+
+    <!-- Budget Plan -->
+    {% if budget %}
+    <section class="result-section">
+        <h2 class="result-section-title">Budget Plan</h2>
+        <div class="budget-layout">
+            <div class="budget-table-wrap">
+                <table class="budget-table">
+                    <thead>
+                        <tr>
+                            <th>Item</th>
+                            <th>Min (₹)</th>
+                            <th>Max (₹)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in budget.get('items', []) %}
+                        <tr>
+                            <td>{{ item.name }}</td>
+                            <td>₹{{ "{:,}".format(item.min) }}</td>
+                            <td>₹{{ "{:,}".format(item.max) }}</td>
+                        </tr>
+                        {% endfor %}
+                        {% if budget.get('labor') %}
+                        <tr class="secondary-row">
+                            <td>Labor & Installation</td>
+                            <td>₹{{ "{:,}".format(budget.labor.min) }}</td>
+                            <td>₹{{ "{:,}".format(budget.labor.max) }}</td>
+                        </tr>
+                        {% endif %}
+                        {% if budget.get('miscellaneous') %}
+                        <tr class="secondary-row">
+                            <td>Miscellaneous</td>
+                            <td>₹{{ "{:,}".format(budget.miscellaneous.min) }}</td>
+                            <td>₹{{ "{:,}".format(budget.miscellaneous.max) }}</td>
+                        </tr>
+                        {% endif %}
+                    </tbody>
+                    {% if budget.get('total') %}
+                    <tfoot>
+                        <tr class="total-row">
+                            <td><strong>Total Estimate</strong></td>
+                            <td><strong>₹{{ "{:,}".format(budget.total.min) }}</strong></td>
+                            <td><strong>₹{{ "{:,}".format(budget.total.max) }}</strong></td>
+                        </tr>
+                    </tfoot>
+                    {% endif %}
+                </table>
+            </div>
+            <div class="budget-visual">
+                <canvas id="budget-chart" width="260" height="260"></canvas>
+                <p class="budget-range-label">
+                    Total: ₹{{ "{:,}".format(budget.total.min) }} – ₹{{ "{:,}".format(budget.total.max) }}
+                </p>
+            </div>
+        </div>
+    </section>
+    {% endif %}
+
+    <!-- Version History -->
+    {% if project.versions|length > 1 %}
+    <section class="result-section">
+        <h2 class="result-section-title">Version History</h2>
+        <div class="version-history-row">
+            {% for v in project.versions %}
+            <a href="{{ url_for('design.result', project_id=project.id, version_id=v.id) }}"
+               class="version-history-card {% if v.id == version.id %}current{% endif %}">
+                {% if v.generated_image %}
+                <img src="{{ url_for('static', filename='outputs/' + v.generated_image) }}" alt="v{{v.version_number}}">
+                {% endif %}
+                <div class="vh-info">
+                    <span>v{{ v.version_number }}</span>
+                    <span>{{ v.style }}</span>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+
+    <!-- Bottom CTA -->
+    <div class="result-cta">
+        <a href="{{ url_for('design.process', project_id=project.id) }}" class="btn btn-primary btn-lg">🔄 Refine This Design</a>
+        <a href="{{ url_for('design.new_design') }}" class="btn btn-outline btn-lg">+ Start New Design</a>
+        {% if version.report_path %}
+        <a href="{{ url_for('design.download_report', project_id=project.id, version_id=version.id) }}" class="btn btn-outline btn-lg">📄 Download PDF</a>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+// Budget donut chart
+{% if budget and budget.get('items') %}
+(function() {
+    const canvas = document.getElementById('budget-chart');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const items = {{ budget.items | tojson }};
+    const colors = ['#0984E3','#00B894','#FDCB6E','#E17055','#6C5CE7','#A29BFE','#55EFC4'];
+    const total = items.reduce((s, i) => s + (i.min + i.max) / 2, 0);
+    let angle = -Math.PI / 2;
+    const cx = 130, cy = 130, r = 100, inner = 60;
+    items.forEach((item, i) => {
+        const slice = ((item.min + item.max) / 2) / total * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, r, angle, angle + slice);
+        ctx.closePath();
+        ctx.fillStyle = colors[i % colors.length];
+        ctx.fill();
+        angle += slice;
+    });
+    // Inner circle cutout
+    ctx.beginPath();
+    ctx.arc(cx, cy, inner, 0, Math.PI * 2);
+    ctx.fillStyle = getComputedStyle(document.body).getPropertyValue('--bg') || '#ffffff';
+    ctx.fill();
+    // Center text
+    ctx.fillStyle = '#333';
+    ctx.font = 'bold 13px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('Budget', cx, cy - 8);
+    ctx.font = '11px sans-serif';
+    ctx.fillText('Breakdown', cx, cy + 10);
+})();
+{% endif %}
+</script>
+{% endblock %}

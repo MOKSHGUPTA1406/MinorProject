@@ -1,0 +1,236 @@
+{% extends "base.html" %}
+{% block title %}New Design{% endblock %}
+{% block content %}
+<div class="upload-page">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">New Design</h1>
+            <p class="page-subtitle">Upload your room photo and choose a style</p>
+        </div>
+    </div>
+
+    <div class="upload-layout">
+        <!-- Upload Form -->
+        <div class="upload-form-panel">
+            <form id="upload-form" enctype="multipart/form-data">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <!-- Project Title -->
+                <div class="form-group">
+                    <label>Project Name</label>
+                    <input type="text" name="title" id="project-title" placeholder="e.g. Living Room Makeover" value="">
+                </div>
+
+                <!-- Image Drop Zone -->
+                <div class="form-group">
+                    <label>Room Photo</label>
+                    <div class="drop-zone" id="drop-zone">
+                        <div class="drop-zone-content" id="drop-zone-content">
+                            <div class="drop-icon">📸</div>
+                            <p class="drop-text">Drag & drop your room photo here</p>
+                            <p class="drop-subtext">or click to browse</p>
+                            <p class="drop-hint">PNG, JPG, WEBP · Max 16MB</p>
+                        </div>
+                        <img id="preview-img" class="preview-img hidden" alt="Preview">
+                        <input type="file" id="room-image" name="room_image" accept="image/*" class="file-input">
+                    </div>
+                </div>
+
+                <!-- Style Selector -->
+                <div class="form-group">
+                    <label>Design Style</label>
+                    <div class="style-selector" id="style-selector">
+                        {% set styles = [
+                            ('Modern', '🏙️', 'Clean, contemporary, neutral tones'),
+                            ('Traditional Indian', '🪔', 'Rich heritage, carved wood, brass'),
+                            ('Minimalist', '🪴', 'Zen simplicity, natural materials'),
+                            ('Luxury', '👑', 'Premium, opulent, statement pieces'),
+                        ] %}
+                        {% for style_name, icon, desc in styles %}
+                        <label class="style-option {% if style_name == 'Modern' %}selected{% endif %}">
+                            <input type="radio" name="style" value="{{ style_name }}" {% if style_name == 'Modern' %}checked{% endif %}>
+                            <div class="style-option-inner">
+                                <span class="style-option-icon">{{ icon }}</span>
+                                <span class="style-option-name">{{ style_name }}</span>
+                                <span class="style-option-desc">{{ desc }}</span>
+                            </div>
+                        </label>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-full btn-lg" id="upload-btn" disabled>
+                    <span id="upload-btn-text">Upload & Generate Design</span>
+                    <span id="upload-spinner" class="spinner hidden"></span>
+                </button>
+            </form>
+        </div>
+
+        <!-- Tips Panel -->
+        <div class="upload-tips-panel">
+            <h3 class="tips-title">Tips for best results</h3>
+            <div class="tips-list">
+                <div class="tip">
+                    <span class="tip-icon">💡</span>
+                    <div>
+                        <strong>Good lighting</strong>
+                        <p>Shoot in daylight or with lights on for clearest analysis</p>
+                    </div>
+                </div>
+                <div class="tip">
+                    <span class="tip-icon">📐</span>
+                    <div>
+                        <strong>Show the full room</strong>
+                        <p>Wide-angle shots showing walls, floor and ceiling work best</p>
+                    </div>
+                </div>
+                <div class="tip">
+                    <span class="tip-icon">🔍</span>
+                    <div>
+                        <strong>High resolution</strong>
+                        <p>Use at least 800×600px for better AI output quality</p>
+                    </div>
+                </div>
+                <div class="tip">
+                    <span class="tip-icon">🔄</span>
+                    <div>
+                        <strong>Iterate freely</strong>
+                        <p>After generation, give feedback to refine and regenerate</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="style-preview-panel">
+                <h3 class="tips-title">Style Preview</h3>
+                <div class="style-preview-swatches">
+                    <div class="swatch-group" id="swatch-Modern">
+                        <div class="swatches">
+                            <span style="background:#2D3436"></span>
+                            <span style="background:#636E72"></span>
+                            <span style="background:#B2BEC3"></span>
+                            <span style="background:#F0F4F8"></span>
+                            <span style="background:#74B9FF"></span>
+                        </div>
+                        <p>Modern: Neutral greys with blue accent</p>
+                    </div>
+                    <div class="swatch-group hidden" id="swatch-Traditional Indian">
+                        <div class="swatches">
+                            <span style="background:#6D3B00"></span>
+                            <span style="background:#C0830A"></span>
+                            <span style="background:#E17055"></span>
+                            <span style="background:#FDCB6E"></span>
+                            <span style="background:#FDF6EC"></span>
+                        </div>
+                        <p>Traditional: Rich ochres and warm earthy tones</p>
+                    </div>
+                    <div class="swatch-group hidden" id="swatch-Minimalist">
+                        <div class="swatches">
+                            <span style="background:#3D3D3D"></span>
+                            <span style="background:#7A8C7E"></span>
+                            <span style="background:#B8C4B8"></span>
+                            <span style="background:#E8EDE8"></span>
+                            <span style="background:#F5F5F0"></span>
+                        </div>
+                        <p>Minimalist: Soft sage greens and warm whites</p>
+                    </div>
+                    <div class="swatch-group hidden" id="swatch-Luxury">
+                        <div class="swatches">
+                            <span style="background:#1A1A2E"></span>
+                            <span style="background:#C9A227"></span>
+                            <span style="background:#E8D5A3"></span>
+                            <span style="background:#2E4482"></span>
+                            <span style="background:#F8F3E6"></span>
+                        </div>
+                        <p>Luxury: Deep navy with gold accents</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const dropZone = document.getElementById('drop-zone');
+const fileInput = document.getElementById('room-image');
+const previewImg = document.getElementById('preview-img');
+const dropContent = document.getElementById('drop-zone-content');
+const uploadBtn = document.getElementById('upload-btn');
+const form = document.getElementById('upload-form');
+
+// Get style from URL param
+const urlParams = new URLSearchParams(window.location.search);
+const presetStyle = urlParams.get('style');
+if (presetStyle) {
+    document.querySelectorAll('.style-option input').forEach(input => {
+        input.checked = input.value === presetStyle;
+        input.closest('.style-option').classList.toggle('selected', input.value === presetStyle);
+    });
+    showSwatch(presetStyle);
+}
+
+// File input
+dropZone.addEventListener('click', () => fileInput.click());
+fileInput.addEventListener('change', e => handleFile(e.target.files[0]));
+
+// Drag & drop
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', e => {
+    e.preventDefault();
+    dropZone.classList.remove('drag-over');
+    handleFile(e.dataTransfer.files[0]);
+});
+
+function handleFile(file) {
+    if (!file || !file.type.startsWith('image/')) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+        previewImg.src = e.target.result;
+        previewImg.classList.remove('hidden');
+        dropContent.classList.add('hidden');
+        uploadBtn.disabled = false;
+    };
+    reader.readAsDataURL(file);
+}
+
+// Style selector
+document.querySelectorAll('.style-option').forEach(option => {
+    option.addEventListener('click', () => {
+        document.querySelectorAll('.style-option').forEach(o => o.classList.remove('selected'));
+        option.classList.add('selected');
+        const styleName = option.querySelector('input').value;
+        showSwatch(styleName);
+    });
+});
+
+function showSwatch(style) {
+    document.querySelectorAll('.swatch-group').forEach(g => g.classList.add('hidden'));
+    const target = document.getElementById('swatch-' + style);
+    if (target) target.classList.remove('hidden');
+}
+
+// Form submit
+form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const file = fileInput.files[0];
+    if (!file) return;
+
+    uploadBtn.disabled = true;
+    document.getElementById('upload-btn-text').textContent = 'Uploading...';
+    document.getElementById('upload-spinner').classList.remove('hidden');
+
+    const formData = new FormData(form);
+    try {
+        const res = await fetch('/design/upload', { method: 'POST', body: formData });
+        const data = await res.json();
+        if (data.redirect) window.location.href = data.redirect;
+        else throw new Error(data.error || 'Upload failed');
+    } catch (err) {
+        alert(err.message);
+        uploadBtn.disabled = false;
+        document.getElementById('upload-btn-text').textContent = 'Upload & Generate Design';
+        document.getElementById('upload-spinner').classList.add('hidden');
+    }
+});
+</script>
+{% endblock %}

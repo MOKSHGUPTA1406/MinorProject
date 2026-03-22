@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+{% block title %}Generating Design{% endblock %}
+{% block content %}
+<div class="process-page">
+    <div class="process-header">
+        <h1 class="page-title">{{ project.title or 'My Design' }}</h1>
+        <p class="page-subtitle">Style: <strong>{{ project.style }}</strong></p>
+    </div>
+
+    <!-- Original image + controls -->
+    <div class="process-layout">
+        <div class="process-left">
+            <div class="original-image-card">
+                <h3>Original Room</h3>
+                <img src="{{ url_for('static', filename='uploads/' + project.original_image) }}" alt="Original Room" class="original-img">
+                {% if project.room_type %}
+                <div class="analysis-badges">
+                    <span class="badge">🏠 {{ project.room_type }}</span>
+                    {% if project.lighting %}<span class="badge">💡 {{ project.lighting }}</span>{% endif %}
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Version History -->
+            {% if project.versions %}
+            <div class="versions-panel">
+                <h3>Previous Versions</h3>
+                {% for version in project.versions|reverse %}
+                <a href="{{ url_for('design.result', project_id=project.id, version_id=version.id) }}" class="version-chip">
+                    <div class="version-chip-img">
+                        {% if version.generated_image %}
+                        <img src="{{ url_for('static', filename='outputs/' + version.generated_image) }}" alt="v{{version.version_number}}">
+                        {% endif %}
+                    </div>
+                    <div>
+                        <span class="version-chip-label">Version {{ version.version_number }}</span>
+                        <span class="version-chip-style">{{ version.style }}</span>
+                    </div>
+                </a>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="process-right">
+            <!-- Generate Panel -->
+            <div class="generate-panel" id="generate-panel">
+                <h3>Generate Design</h3>
+
+                <div class="form-group">
+                    <label>Design Style</label>
+                    <div class="style-selector-compact" id="style-selector">
+                        {% for style_name in ['Modern', 'Traditional Indian', 'Minimalist', 'Luxury'] %}
+                        <label class="style-chip {% if style_name == project.style %}selected{% endif %}">
+                            <input type="radio" name="style" value="{{ style_name }}" {% if style_name == project.style %}checked{% endif %}>
+                            {{ style_name }}
+                        </label>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                {% if project.versions %}
+                <div class="form-group">
+                    <label>Refinement Feedback <span class="optional">(optional)</span></label>
+                    <textarea id="feedback-input" placeholder="e.g. Make it brighter, add more plants, use warmer tones, darker walls..." rows="3"></textarea>
+                </div>
+                {% endif %}
+
+                <button class="btn btn-primary btn-full btn-lg" id="generate-btn" onclick="startGeneration()">
+                    <span id="gen-btn-text">
+                        {% if project.versions %}🔄 Regenerate with Feedback{% else %}✨ Generate Design{% endif %}
+                    </span>
+                    <span id="gen-spinner" class="spinner hidden"></span>
+                </button>
+
+                <p class="generate-note">
+                    Using AI Horde Crowdsourced Network (100% Free) · ~30-90s
+                </p>
+            </div>
+
+            <!-- Progress Panel -->
+            <div class="progress-panel hidden" id="progress-panel">
+                <div class="progress-animation">
+                    <div class="progress-ring">
+                        <div class="ring-segment"></div>
+                    </div>
+                    <div class="progress-icon">🎨</div>
+                </div>
+                <h3 id="progress-title">Analyzing your room...</h3>
+                <p id="progress-subtitle">Please wait while our AI works its magic</p>
+                <div class="progress-steps">
+                    <div class="progress-step active" id="step-1">📸 Analyzing room</div>
+                    <div class="progress-step" id="step-2">🎨 Applying style</div>
+                    <div class="progress-step" id="step-3">🖼️ Generating image</div>
+                    <div class="progress-step" id="step-4">📊 Building report</div>
+                </div>
+            </div>
+
+            <!-- Result Preview (after generation) -->
+            <div class="result-preview hidden" id="result-preview">
+                <h3>✅ Design Generated!</h3>
+                <img id="result-img" src="" alt="Generated Design" class="result-preview-img">
+                <div class="result-actions">
+                    <a id="view-result-btn" href="#" class="btn btn-primary btn-full">View Full Result & Report</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- No API configs needed anymore -->
+
+<script>
+const PROJECT_ID = {{ project.id }};
+let currentVersionId = null;
+
+function showApiHelp() {
+    document.getElementById('api-help-modal').classList.remove('hidden');
+}
+
+document.querySelectorAll('.style-chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+        document.querySelectorAll('.style-chip').forEach(c => c.classList.remove('selected'));
+        chip.classList.add('selected');
+    });
+});
+
+async function startGeneration() {
+    const style = document.querySelector('.style-chip.selected input')?.value ||
+                  document.querySelector('input[name="style"]:checked')?.value || '{{ project.style }}';
+    const feedback = document.getElementById('feedback-input')?.value || '';
+
+    document.getElementById('generate-panel').classList.add('hidden');
+    document.getElementById('progress-panel').classList.remove('hidden');
+    document.getElementById('result-preview').classList.add('hidden');
+
+    // Step animations
+    const steps = ['step-1', 'step-2', 'step-3', 'step-4'];
+    const titles = ['Analyzing your room...', 'Applying ' + style + ' style...', 'Generating image...', 'Building your report...'];
+    let stepIdx = 0;
+    const stepInterval = setInterval(() => {
+        if (stepIdx > 0) document.getElementById(steps[stepIdx-1]).classList.remove('active');
+        if (stepIdx < steps.length) {
+            document.getElementById(steps[stepIdx]).classList.add('active');
+            document.getElementById('progress-title').textContent = titles[stepIdx];
+            stepIdx++;
+        }
+    }, 3000);
+
+    try {
+        const res = await fetch(`/design/${PROJECT_ID}/generate`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': document.querySelector('meta[name="csrf-token"]')?.content || ''
+            },
+            body: JSON.stringify({ style, feedback })
+        });
+        clearInterval(stepInterval);
+        const data = await res.json();
+        if (!data.success) throw new Error(data.error || 'Generation failed');
+
+        currentVersionId = data.version_id;
+        // Show result
+        document.getElementById('progress-panel').classList.add('hidden');
+        document.getElementById('result-preview').classList.remove('hidden');
+        document.getElementById('result-img').src = '/static/outputs/' + data.generated_image;
+        document.getElementById('view-result-btn').href = `/design/${PROJECT_ID}/result/${data.version_id}`;
+
+        // Update generate btn for next iteration
+        document.getElementById('generate-panel').classList.remove('hidden');
+        document.getElementById('gen-btn-text').textContent = '🔄 Regenerate with Feedback';
+        if (!document.getElementById('feedback-input')) {
+            const feedbackGroup = document.createElement('div');
+            feedbackGroup.className = 'form-group';
+            feedbackGroup.innerHTML = `<label>Refinement Feedback <span class="optional">(optional)</span></label>
+                <textarea id="feedback-input" placeholder="e.g. Make it brighter, add plants, warmer tones..." rows="3"></textarea>`;
+            document.getElementById('style-selector').parentElement.after(feedbackGroup);
+        }
+    } catch (err) {
+        clearInterval(stepInterval);
+        document.getElementById('progress-panel').classList.add('hidden');
+        document.getElementById('generate-panel').classList.remove('hidden');
+        alert('Error: ' + err.message);
+    }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% block title %}Design Assistant{% endblock %}
+{% block content %}
+<div class="chat-page">
+    <div class="chat-layout">
+        <!-- Sidebar -->
+        <div class="chat-sidebar">
+            <h3 class="sidebar-title">Ask me about</h3>
+            <div class="quick-prompts">
+                {% set prompts = [
+                    ('🎨', 'Which style should I choose?'),
+                    ('🏠', 'What is Traditional Indian design?'),
+                    ('💰', 'How much budget do I need?'),
+                    ('📋', 'How do I use this platform?'),
+                    ('🪴', 'What is Minimalist design?'),
+                    ('👑', 'Tell me about Luxury interiors'),
+                    ('🏙️', 'Explain Modern interior style'),
+                    ('🛋️', 'What furniture should I buy?'),
+                    ('🎨', 'What colors work for bedrooms?'),
+                    ('🔄', 'How do I refine my design?'),
+                ] %}
+                {% for icon, prompt in prompts %}
+                <button class="quick-prompt" onclick="sendPrompt('{{ prompt }}')">
+                    <span>{{ icon }}</span> {{ prompt }}
+                </button>
+                {% endfor %}
+            </div>
+
+            <div class="chat-sidebar-links">
+                <a href="{{ url_for('design.new_design') }}" class="btn btn-primary btn-full btn-sm">+ Start New Design</a>
+                <a href="{{ url_for('main.dashboard') }}" class="btn btn-outline btn-full btn-sm">Dashboard</a>
+            </div>
+        </div>
+
+        <!-- Chat Window -->
+        <div class="chat-main">
+            <div class="chat-header">
+                <div class="chat-bot-avatar">🤖</div>
+                <div>
+                    <h3>Gruha Alankara Assistant</h3>
+                    <span class="chat-status">Online · Always ready to help</span>
+                </div>
+            </div>
+
+            <div class="chat-messages" id="chat-messages">
+                <!-- Welcome message -->
+                <div class="message bot-message">
+                    <div class="message-avatar">🤖</div>
+                    <div class="message-bubble">
+                        <p>Namaste! 🏡 I'm your Gruha Alankara design assistant.</p>
+                        <p>I can help you choose a design style, plan your budget, understand room design principles, or guide you step-by-step through the platform.</p>
+                        <p>What would you like to know?</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="chat-input-bar">
+                <textarea id="chat-input" class="chat-input" placeholder="Ask anything about interior design..."
+                          rows="1" onkeydown="handleKey(event)"></textarea>
+                <button class="chat-send-btn" onclick="sendMessage()" id="send-btn">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="22" y1="2" x2="11" y2="13"></line>
+                        <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const messagesContainer = document.getElementById('chat-messages');
+const inputEl = document.getElementById('chat-input');
+
+function handleKey(e) {
+    if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+    }
+}
+
+function sendPrompt(text) {
+    inputEl.value = text;
+    sendMessage();
+}
+
+function addMessage(text, sender) {
+    const div = document.createElement('div');
+    div.className = `message ${sender}-message`;
+    const formattedText = text
+        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\n/g, '<br>');
+    div.innerHTML = sender === 'bot'
+        ? `<div class="message-avatar">🤖</div><div class="message-bubble">${formattedText}</div>`
+        : `<div class="message-bubble">${formattedText}</div>`;
+    messagesContainer.appendChild(div);
+    messagesContainer.scrollTop = messagesContainer.scrollHeight;
+}
+
+function addTyping() {
+    const div = document.createElement('div');
+    div.className = 'message bot-message typing-indicator';
+    div.id = 'typing';
+    div.innerHTML = '<div class="message-avatar">🤖</div><div class="message-bubble"><span></span><span></span><span></span></div>';
+    messagesContainer.appendChild(div);
+    messagesContainer.scrollTop = messagesContainer.scrollHeight;
+}
+
+function removeTyping() {
+    const t = document.getElementById('typing');
+    if (t) t.remove();
+}
+
+async function sendMessage() {
+    const message = inputEl.value.trim();
+    if (!message) return;
+
+    addMessage(message, 'user');
+    inputEl.value = '';
+    inputEl.style.height = 'auto';
+    document.getElementById('send-btn').disabled = true;
+
+    addTyping();
+
+    try {
+        const res = await fetch('/chat/message', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token() }}'
+            },
+            body: JSON.stringify({ message })
+        });
+        const data = await res.json();
+        removeTyping();
+        addMessage(data.response, 'bot');
+    } catch (err) {
+        removeTyping();
+        addMessage('Sorry, I had trouble connecting. Please try again.', 'bot');
+    }
+    document.getElementById('send-btn').disabled = false;
+}
+
+// Auto-resize textarea
+inputEl.addEventListener('input', function() {
+    this.style.height = 'auto';
+    this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+});
+</script>
+{% endblock %}

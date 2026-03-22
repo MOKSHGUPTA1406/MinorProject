@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Sign In{% endblock %}
+{% block content %}
+<div class="auth-page">
+    <div class="auth-visual">
+        <div class="auth-brand">
+            <span class="brand-icon-lg">🏡</span>
+            <h2>Gruha Alankara</h2>
+            <p>AI-Powered Interior Design Studio</p>
+        </div>
+        <div class="auth-style-grid">
+            <div class="auth-style modern-bg">Modern</div>
+            <div class="auth-style traditional-bg">Traditional</div>
+            <div class="auth-style minimalist-bg">Minimalist</div>
+            <div class="auth-style luxury-bg">Luxury</div>
+        </div>
+    </div>
+    <div class="auth-form-panel">
+        <div class="auth-form-inner">
+            <h1 class="auth-title">Welcome back</h1>
+            <p class="auth-subtitle">Sign in to continue your design journey</p>
+
+            <form method="POST" action="{{ url_for('auth.login') }}" class="auth-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="form-group">
+                    <label for="email">Email address</label>
+                    <input type="email" id="email" name="email" placeholder="you@example.com" required autocomplete="email">
+                </div>
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password" placeholder="Your password" required autocomplete="current-password">
+                </div>
+                <label class="checkbox-label">
+                    <input type="checkbox" name="remember">
+                    <span>Remember me for 30 days</span>
+                </label>
+                <button type="submit" class="btn btn-primary btn-full">Sign In</button>
+            </form>
+            <p class="auth-switch">Don't have an account? <a href="{{ url_for('auth.signup') }}">Create one free</a></p>
+        </div>
+    </div>
+</div>
+{% endblock %}

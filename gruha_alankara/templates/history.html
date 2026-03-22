@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Design History{% endblock %}
+{% block content %}
+<div class="history-page">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Design History</h1>
+            <p class="page-subtitle">All your saved projects and versions</p>
+        </div>
+        <a href="{{ url_for('design.new_design') }}" class="btn btn-primary">+ New Design</a>
+    </div>
+
+    {% if projects %}
+    <div class="history-list">
+        {% for project in projects %}
+        <div class="history-card" id="project-{{ project.id }}">
+            <div class="history-thumb">
+                <img src="{{ url_for('static', filename='uploads/' + project.original_image) }}" alt="{{ project.title }}">
+            </div>
+            <div class="history-info">
+                <div class="history-meta">
+                    <span class="project-style">{{ project.style }}</span>
+                    <span class="project-status status-{{ project.status }}">{{ project.status }}</span>
+                    {% if project.room_type %}
+                    <span class="room-badge">{{ project.room_type }}</span>
+                    {% endif %}
+                </div>
+                <h3 class="history-title">{{ project.title }}</h3>
+                <p class="history-date">Created {{ project.created_at.strftime('%d %B %Y at %H:%M') }}</p>
+                {% if project.versions %}
+                <p class="history-versions">{{ project.versions|length }} design version(s)</p>
+                {% endif %}
+            </div>
+            <div class="history-actions">
+                {% if project.versions %}
+                <a href="{{ url_for('design.result', project_id=project.id, version_id=project.versions[-1].id) }}" class="btn btn-sm btn-outline">View Latest</a>
+                {% endif %}
+                <a href="{{ url_for('design.process', project_id=project.id) }}" class="btn btn-sm btn-outline">Open</a>
+                <button class="btn btn-sm btn-danger" onclick="deleteProject({{ project.id }})">Delete</button>
+            </div>
+        </div>
+
+        <!-- Versions accordion -->
+        {% if project.versions %}
+        <div class="versions-list">
+            {% for version in project.versions %}
+            <div class="version-item">
+                <div class="version-thumb">
+                    {% if version.generated_image %}
+                    <img src="{{ url_for('static', filename='outputs/' + version.generated_image) }}" alt="Version {{ version.version_number }}">
+                    {% else %}
+                    <div class="version-thumb-placeholder">v{{ version.version_number }}</div>
+                    {% endif %}
+                </div>
+                <div class="version-info">
+                    <span class="version-label">Version {{ version.version_number }}</span>
+                    <span class="version-style">{{ version.style }}</span>
+                    {% if version.feedback %}
+                    <p class="version-feedback">"{{ version.feedback }}"</p>
+                    {% endif %}
+                    <span class="version-date">{{ version.created_at.strftime('%d %b %Y, %H:%M') }}</span>
+                </div>
+                <div class="version-actions">
+                    <a href="{{ url_for('design.result', project_id=project.id, version_id=version.id) }}" class="btn btn-sm btn-outline">View</a>
+                    {% if version.report_path %}
+                    <a href="{{ url_for('design.download_report', project_id=project.id, version_id=version.id) }}" class="btn btn-sm btn-outline">📄 PDF</a>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-icon">📁</div>
+        <h3>No design history yet</h3>
+        <p>Your completed designs will appear here.</p>
+        <a href="{{ url_for('design.new_design') }}" class="btn btn-primary">Start Designing</a>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+async function deleteProject(id) {
+    if (!confirm('Delete this design project and all its versions?')) return;
+    const res = await fetch(`/design/${id}/delete`, {
+        method: 'POST',
+        headers: {'X-CSRFToken': '{{ csrf_token() }}'}
+    });
+    if (res.ok) {
+        document.getElementById('project-' + id).remove();
+    }
+}
+</script>
+{% endblock %}
